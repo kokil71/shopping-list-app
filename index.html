@@ -160,37 +160,42 @@
     <p class="empty" id="empty">아직 아이템이 없습니다.</p>
   </div>
 
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
   <script>
-    const STORAGE_KEY = 'shopping-list';
+    const SUPABASE_URL = 'https://fuaxuhgnvccfjkspqhhx.supabase.co';
+    const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZ1YXh1aGdudmNjZmprc3BxaGh4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzQ4NTExNTQsImV4cCI6MjA5MDQyNzE1NH0.IBDB8y6Vm1Zoxykibqw7re77BbsbIP_5rVtQiIUlwOA';
+    const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
-    function load() {
-      try {
-        return JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
-      } catch {
-        return [];
+    let items = [];
+
+    async function loadItems() {
+      const { data, error } = await supabase
+        .from('shopping_items')
+        .select('*')
+        .order('created_at', { ascending: true });
+      if (error) {
+        console.error('Failed to load items:', error);
+        return;
       }
-    }
-
-    function save(items) {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+      items = data;
+      render();
     }
 
     function render() {
-      const items = load();
       const list = document.getElementById('list');
       const empty = document.getElementById('empty');
 
       list.innerHTML = '';
       empty.style.display = items.length ? 'none' : 'block';
 
-      items.forEach((item, i) => {
+      items.forEach((item) => {
         const li = document.createElement('li');
         if (item.checked) li.classList.add('checked');
 
         li.innerHTML = `
-          <button class="check-btn" onclick="toggleItem(${i})"></button>
+          <button class="check-btn" onclick="toggleItem(${item.id})"></button>
           <span class="item-name">${escapeHtml(item.name)}</span>
-          <button class="delete-btn" onclick="deleteItem(${i})">&times;</button>
+          <button class="delete-btn" onclick="deleteItem(${item.id})">&times;</button>
         `;
         list.appendChild(li);
       });
@@ -202,38 +207,56 @@
       return div.innerHTML;
     }
 
-    function addItem() {
+    async function addItem() {
       const input = document.getElementById('itemInput');
       const name = input.value.trim();
       if (!name) return;
 
-      const items = load();
-      items.push({ name, checked: false });
-      save(items);
       input.value = '';
       input.focus();
-      render();
+
+      const { error } = await supabase
+        .from('shopping_items')
+        .insert({ name, checked: false });
+      if (error) {
+        console.error('Failed to add item:', error);
+        return;
+      }
+      await loadItems();
     }
 
-    function toggleItem(index) {
-      const items = load();
-      items[index].checked = !items[index].checked;
-      save(items);
-      render();
+    async function toggleItem(id) {
+      const item = items.find(i => i.id === id);
+      if (!item) return;
+
+      const { error } = await supabase
+        .from('shopping_items')
+        .update({ checked: !item.checked })
+        .eq('id', id);
+      if (error) {
+        console.error('Failed to toggle item:', error);
+        return;
+      }
+      await loadItems();
     }
 
-    function deleteItem(index) {
-      const items = load();
-      items.splice(index, 1);
-      save(items);
-      render();
+    async function deleteItem(id) {
+      const { error } = await supabase
+        .from('shopping_items')
+        .delete()
+        .eq('id', id);
+      if (error) {
+        console.error('Failed to delete item:', error);
+        return;
+      }
+      await loadItems();
     }
 
     document.getElementById('itemInput').addEventListener('keydown', (e) => {
       if (e.key === 'Enter') addItem();
     });
 
-    render();
+    loadItems();
   </script>
 </body>
 </html>

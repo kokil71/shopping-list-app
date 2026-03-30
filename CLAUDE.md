@@ -18,5 +18,6 @@ xdg-open index.html     # Linux
 ## Architecture
 
 - **Single-file app**: All HTML, CSS, and JS live in `index.html`
-- **Persistence**: `localStorage` with key `shopping-list`, stored as JSON array of `{ name, checked }` objects
-- **No dependencies**: Vanilla HTML/CSS/JS, no frameworks or libraries
+- **Persistence**: Supabase (PostgreSQL) — `shopping_items` table with columns: `id`, `name`, `checked`, `created_at`
+- **Backend**: Supabase project `fuaxuhgnvccfjkspqhhx` (ap-northeast-2 region)
+- **Dependencies**: `@supabase/supabase-js` v2 via CDN
